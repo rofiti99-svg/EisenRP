@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EseinRP — Снабженіе Фронтовъ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Ruslan+Display&family=Press+Start+2P&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --red-side: #9e1b1b;
+            --white-side: #d1cfc0;
+            --crt-bg: #0d0d0d;
+        }
+
+        body {
+            background-color: #050505;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* */
+        .monitor-frame {
+            position: relative;
+            width: 95vw;
+            max-width: 1300px;
+            background: #1a1a1a;
+            border: 25px solid #282828;
+            border-radius: 50px;
+            box-shadow: 
+                0 0 0 10px #111,
+                inset 0 0 50px rgba(0,0,0,1);
+            padding: 5px;
+            overflow: hidden;
+        }
+
+        .screen {
+            position: relative;
+            background: var(--crt-bg);
+            border-radius: 30px;
+            overflow: hidden;
+            padding: 40px;
+            min-height: 85vh;
+            /* Эффект линзы */
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.8);
+        }
+
+        .screen::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 100;
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* */
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 70vh;
+            gap: 2px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .side {
+            padding: 30px;
+            position: relative;
+            transition: background 0.3s ease;
+        }
+
+        .side-red {
+            background: linear-gradient(135deg, rgba(158, 27, 27, 0.1) 0%, transparent 100%);
+        }
+
+        .side-white {
+            background: linear-gradient(225deg, rgba(209, 207, 192, 0.05) 0%, transparent 100%);
+        }
+
+        /* */
+        .red-header {
+            font-family: 'Ruslan Display', cursive;
+            color: #ff3333;
+            text-shadow: 0 0 10px rgba(255, 51, 51, 0.4);
+            font-size: 2.8rem;
+            margin-bottom: 5px;
+        }
+
+        .white-header {
+            font-family: 'Old Standard TT', serif;
+            color: #f5f5dc;
+            text-shadow: 0 0 10px rgba(245, 245, 220, 0.4);
+            font-size: 2.8rem;
+            margin-bottom: 5px;
+        }
+
+        .card {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .side-red .card:hover { border-color: #ff3333; transform: translateX(5px); }
+        .side-white .card:hover { border-color: #f5f5dc; transform: translateX(-5px); }
+
+        .item-list {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin: 15px 0;
+            list-style: none;
+            padding: 0;
+        }
+
+        .item-list li::before {
+            content: "—";
+            margin-right: 8px;
+        }
+
+        .price {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.75rem;
+            color: #fff;
+            margin-top: 15px;
+        }
+
+        .btn-buy {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            text-transform: uppercase;
+            font-weight: bold;
+            border: 1px solid;
+            cursor: pointer;
+            transition: 0.3s;
+            background: transparent;
+        }
+
+        .side-red .btn-buy { color: #ff3333; border-color: #ff3333; }
+        .side-white .btn-buy { color: #f5f5dc; border-color: #f5f5dc; }
+
+        .btn-buy:hover { background: white; color: black; border-color: white; }
+
+        /* */
+        #modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .terminal-box {
+            background: #0a0a0a;
+            border: 2px solid #333;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .sber-rect {
+            background: #1b1b1b;
+            border-left: 4px solid #21a038;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .scan-anim {
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(0deg, transparent, rgba(255,255,255,0.05), transparent);
+            position: absolute;
+            top: 0;
+            animation: scan 6s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: -50px; }
+            100% { top: 100%; }
+        }
+
+        @media (max-width: 850px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="monitor-frame">
+        <div class="screen">
+            <div class="scan-anim"></div>
+
+            <!-- -->
+            <header class="text-center mb-16">
+                <h1 class="text-6xl tracking-widest font-bold" style="font-family: 'Ruslan Display';">ESEIN RP</h1>
+                <p class="text-sm opacity-40 mt-2 uppercase tracking-widest">Электронный терминал снабженія частей</p>
+            </header>
+
+            <div class="grid-layout">
+                <!-- -->
+                <section class="side side-red">
+                    <h2 class="red-header">Р.К.К.А.</h2>
+                    <p class="text-xs italic mb-10 opacity-60">Смерть мировому капиталу!</p>
+
+                    <div class="card">
+                        <h3 class="text-xl text-red-500 font-bold">СПЕЦИАЛИСТ К-8</h3>
+                        <ul class="item-list">
+                            <li>Винтовка Мосина (Улучшенная)</li>
+                            <li>Пистолет Наган</li>
+                            <li>Кожаная форма (Защита II)</li>
+                            <li>Комплект медикаментов x2</li>
+                        </ul>
+                        <div class="price">1 200 ₽</div>
+                        <button class="btn-buy" onclick="openModal('Специалист К-8', '1200', 'red')">ВСТУПИТЬ</button>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="text-xl text-red-500 font-bold">ОПЕРАТИВНИК ГПУ</h3>
+                        <ul class="item-list">
+                            <li>Автомат Федорова</li>
+                            <li>Маузер С-96</li>
+                            <li>Спец-снаряжение (Дым x4)</li>
+                            <li>Мина загражденія x2</li>
+                        </ul>
+                        <div class="price">2 500 ₽</div>
+                        <button class="btn-buy" onclick="openModal('Оперативник ГПУ', '2500', 'red')">ВСТУПИТЬ</button>
+                    </div>
+
+                    <div class="card border-dashed border-red-900/50">
+                        <h3 class="text-lg text-yellow-600">РЕВВОЕНСОВЕТ (30д)</h3>
+                        <ul class="item-list">
+                            <li>Удвоенное довольствіе (x2 Pay)</li>
+                            <li>Приоритетный вход на фронт</li>
+                            <li>Доступ к штабному автопарку</li>
+                        </ul>
+                        <div class="price">499 ₽</div>
+                        <button class="btn-buy" style="border-color: #ca8a04; color: #ca8a04;" onclick="openModal('Член Реввоенсовета', '499', 'red')">ПОДДЕРЖАТЬ</button>
+                    </div>
+                </section>
+
+                <!-- -->
+                <section class="side side-white">
+                    <h2 class="white-header text-right">БѢЛАЯ ГВАРДIЯ</h2>
+                    <p class="text-xs italic mb-10 opacity-60 text-right">Честь. Родина. Порядокъ.</p>
+
+                    <div class="card">
+                        <h3 class="text-xl text-stone-200 font-bold">ПОДПОРУЧИКЪ</h3>
+                        <ul class="item-list">
+                            <li>Винтовка Ли-Энфильдъ</li>
+                            <li>Офицерскій Браунингъ</li>
+                            <li>Мундиръ (Защита II)</li>
+                            <li>Офицерскій паекъ</li>
+                        </ul>
+                        <div class="price">1 200 ₽</div>
+                        <button class="btn-buy" onclick="openModal('Чинъ Подпоручика', '1200', 'white')">ЗАПИСАТЬСЯ</button>
+                    </div>
+
+                    <div class="card">
+                        <h3 class="text-xl text-stone-200 font-bold">УДАРНИКЪ-КОРНИЛОВЕЦЪ</h3>
+                        <ul class="item-list">
+                            <li>Пулеметъ Льюиса</li>
+                            <li>Черная форма (Броня III)</li>
+                            <li>Спец-снаряженіе (Динамитъ x2)</li>
+                            <li>Полевая аптечка</li>
+                        </ul>
+                        <div class="price">2 500 ₽</div>
+                        <button class="btn-buy" onclick="openModal('Ударникъ-Корниловецъ', '2500', 'white')">ЗАПИСАТЬСЯ</button>
+                    </div>
+
+                    <div class="card border-dashed border-stone-700">
+                        <h3 class="text-lg text-stone-400">СПОНСОРЪ MDT (60д)</h3>
+                        <ul class="item-list">
+                            <li>Прямая связь съ Owner — @xrychdyryndych</li>
+                            <li>Ранній доступъ къ обновленіямъ</li>
+                            <li>Поддержка Администраціи</li>
+                        </ul>
+                        <div class="price">1 200 ₽</div>
+                        <button class="btn-buy" onclick="openModal('Спонсоръ EseinRP', '1200', 'white')">ПОЖЕРТВОВАТЬ</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- -->
+            <footer class="mt-20 border-t border-white/5 pt-10 text-center">
+                <p class="text-sm text-gray-500 mb-4">ВОЗНИКЛИ ВОПРОСЫ?</p>
+                <a href="#" class="text-xl hover:text-red-500 transition">💬 DISCORD: @xrychdyryndych</a>
+                <div class="flex justify-center gap-8 mt-8 text-[10px] opacity-30 tracking-[4px] uppercase">
+                    <span>EseinRP 1927</span>
+                    <span>•</span>
+                    <span>Сбербанкъ Онлайнъ</span>
+                    <span>•</span>
+                    <span>Система Тыл</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- -->
+    <div id="modal">
+        <div class="terminal-box">
+            <h2 id="m-title" class="text-2xl font-bold mb-4">TERMINAL_REQUEST</h2>
+            <p id="m-text" class="text-gray-400 mb-6"></p>
+            
+            <div class="sber-rect">
+                <p class="text-[10px] text-green-500 font-bold mb-2 uppercase">Реквизиты зачисленія (СБЕР):</p>
+                <p class="text-2xl tracking-[2px] font-bold text-white">2202 2088 9440 9169</p>
+                <p class="text-[10px] mt-2 opacity-50">ПОЛУЧАТЕЛЬ: АЛЕКСАНДР И. (ВЛАДЕЛЕЦ)</p>
+            </div>
+
+            <p class="text-[10px] italic text-gray-500 mb-6">
+                * После перевода отправьте скриншот чека в Discord @xrychdyryndych для активации снаряжения в течение 10 минут.
+            </p>
+
+            <button class="w-full py-3 border border-white/20 hover:bg-white hover:text-black transition uppercase text-xs tracking-widest" onclick="closeModal()">Закрыть запрос</button>
+        </div>
+    </div>
+
+    <script>
+        function openModal(item, price, side) {
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('m-title');
+            const text = document.getElementById('m-text');
+
+            modal.style.display = 'flex';
+            
+            if(side === 'red') {
+                title.innerText = "ПОДТВЕРЖДЕНІЕ_РККА";
+                title.style.color = "#ff3333";
+                text.innerHTML = `Товарищ! Твой запрос на зачисление в <b>${item}</b> принят. Необходимый взнос: <b>${price} ₽</b>.`;
+            } else {
+                title.innerText = "ПОЖЕРТВОВАНІЕ_ГВАРДІИ";
+                title.style.color = "#f5f5dc";
+                text.innerHTML = `Ваше превосходительство! Запрос на чинъ <b>${item}</b> обработан. К оплате: <b>${price} ₽</b>.`;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        // Рандомное мерцание экрана
+        setInterval(() => {
+            if(Math.random() > 0.98) {
+                document.querySelector('.screen').style.opacity = '0.9';
+                setTimeout(() => document.querySelector('.screen').style.opacity = '1', 50);
+            }
+        }, 200);
+    </script>
+</body>
+</html>
